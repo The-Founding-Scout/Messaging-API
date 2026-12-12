@@ -1,8 +1,10 @@
-
 import type { Request, Response, NextFunction } from "express";
-
 import * as friendRequestService from "@/services/friend-request.js";
-import AppError from "@/utils/app-error.js";
+
+
+type FriendRequestParams = {
+  requestId: string;
+};
 
 
 export async function sendFriendRequest(req: Request, res: Response, next: NextFunction) {
@@ -57,16 +59,12 @@ export async function getAllReceivedFriendRequests(req: Request, res: Response, 
 }
 
 
-export async function acceptFriendRequest(req: Request, res: Response, next: NextFunction) {
+export async function acceptFriendRequest(req: Request<FriendRequestParams>, res: Response, next: NextFunction) {
   try {
     const userId = req.user!.id;
     const { requestId } = req.params;
 
-    if (typeof requestId !== "string") {
-      throw new AppError("Invalid friend request ID", 400);
-    }
-
-    const friendRequest = await friendRequestService.acceptFriendRequest(userId,requestId);
+    const friendRequest = await friendRequestService.acceptFriendRequest(userId, requestId);
 
     res.status(200).json({
       message: "Friend request accepted successfully",
@@ -78,16 +76,15 @@ export async function acceptFriendRequest(req: Request, res: Response, next: Nex
 }
 
 
-export async function rejectFriendRequest(req: Request, res: Response, next: NextFunction) {
+export async function rejectFriendRequest(req: Request<FriendRequestParams>, res: Response, next: NextFunction) {
   try {
     const userId = req.user!.id;
     const { requestId } = req.params;
 
-    if (typeof requestId !== "string") {
-      throw new AppError("Invalid friend request ID", 400);
-    }
-
-    const friendRequest = await friendRequestService.rejectFriendRequest(userId, requestId);
+    const friendRequest = await friendRequestService.rejectFriendRequest(
+      userId,
+      requestId
+    );
 
     res.status(200).json({
       message: "Friend request rejected successfully",
@@ -99,16 +96,15 @@ export async function rejectFriendRequest(req: Request, res: Response, next: Nex
 }
 
 
-export async function deleteFriendRequest(req: Request, res: Response, next: NextFunction) {
+export async function deleteFriendRequest(req: Request<FriendRequestParams>, res: Response, next: NextFunction) {
   try {
     const userId = req.user!.id;
     const { requestId } = req.params;
 
-    if (typeof requestId !== "string") {
-      throw new AppError("Invalid friend request ID", 400);
-    }
-
-    const friendRequest = await friendRequestService.deleteFriendRequest(userId, requestId);
+    const friendRequest = await friendRequestService.deleteFriendRequest(
+      userId,
+      requestId
+    );
 
     res.status(200).json({
       message: "Friend request cancelled successfully",

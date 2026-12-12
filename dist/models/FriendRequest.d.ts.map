@@ -1,0 +1,1 @@
+{"version":3,"file":"FriendRequest.d.ts","sourceRoot":"","sources":["../../src/models/FriendRequest.ts"],"names":[],"mappings":"AAAA,OAAO,EAAiB,KAAK,EAAE,MAAM,UAAU,CAAC;AAEhD,MAAM,WAAW,cAAc;IAC7B,QAAQ,EAAE,KAAK,CAAC,QAAQ,CAAC;IACzB,UAAU,EAAE,KAAK,CAAC,QAAQ,CAAC;IAC3B,MAAM,EAAE,SAAS,GAAG,UAAU,GAAG,UAAU,CAAC;CAC7C;AA+BD,QAAA,MAAM,aAAa;;;;;;;;;;EAGlB,CAAC;AAEF,eAAe,aAAa,CAAC"}
