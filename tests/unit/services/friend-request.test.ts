@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import mongoose from "mongoose";
 
@@ -334,6 +333,7 @@ describe("acceptFriendRequest()", () => {
 
     expect(friendRequestRepository.findById).toHaveBeenCalledWith(
       requestId,
+      mockSession,
     );
 
     expect(

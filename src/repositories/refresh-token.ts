@@ -20,17 +20,19 @@ export function create(data: RefreshTokenCreationData, session?: ClientSession) 
 
 
 export function revokeActiveToken(oldTokenHash: string, userId: string, session?: ClientSession) {
+  const now = new Date();
+
   return RefreshToken.findOneAndUpdate(
     {
       tokenHash: oldTokenHash,
       userId,
       revokedAt: null,
-      expiresAt: { $gt: new Date() }
+      expiresAt: { $gt: now },
     },
-    { $set: { revokedAt: new Date() } },
+    { $set: { revokedAt: now } },
     {
       returnDocument: "before",
-      ...(session ? { session } : {})
+      ...(session ? { session } : {}),
     }
   );
 }

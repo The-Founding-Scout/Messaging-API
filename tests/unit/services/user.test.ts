@@ -158,16 +158,13 @@ describe("User service", () => {
   });
 
   describe("deleteAccount", () => {
-    it("should delete all user-related data within a transaction", async () => {
-      vi.mocked(userRepository.findById).mockResolvedValue(mockUser as never);
+    let session: {
+      withTransaction: ReturnType<typeof vi.fn>;
+      endSession: ReturnType<typeof vi.fn>;
+    };
 
-      vi.mocked(refreshTokenRepository.deleteByUserId).mockResolvedValue({} as never);
-      vi.mocked(userIdentityRepository.deleteByUserId).mockResolvedValue({} as never);
-      vi.mocked(friendRequestRepository.deleteAllByUserId).mockResolvedValue({} as never);
-      vi.mocked(friendshipRepository.deleteAllByUserId).mockResolvedValue({} as never);
-      vi.mocked(userRepository.deleteById).mockResolvedValue(mockUser as never);
-
-      const session = {
+    beforeEach(() => {
+      session = {
         withTransaction: vi.fn(async (callback: () => Promise<void>) => {
           await callback();
         }),
@@ -175,35 +172,45 @@ describe("User service", () => {
       };
 
       vi.spyOn(mongoose, "startSession").mockResolvedValue(session as never);
+    });
+
+    it("should delete all user-related data within a transaction", async () => {
+      vi.mocked(userRepository.deleteById).mockResolvedValue(mockUser as never);
+
+      vi.mocked(refreshTokenRepository.deleteByUserId).mockResolvedValue({} as never);
+      vi.mocked(userIdentityRepository.deleteByUserId).mockResolvedValue({} as never);
+      vi.mocked(friendRequestRepository.deleteAllByUserId).mockResolvedValue({} as never);
+      vi.mocked(friendshipRepository.deleteAllByUserId).mockResolvedValue({} as never);
 
       await deleteAccount(userId);
+
+      expect(userRepository.deleteById).toHaveBeenCalledWith(userId, session);
 
       expect(refreshTokenRepository.deleteByUserId).toHaveBeenCalledWith(userId, session);
       expect(userIdentityRepository.deleteByUserId).toHaveBeenCalledWith(userId, session);
       expect(friendRequestRepository.deleteAllByUserId).toHaveBeenCalledWith(userId, session);
       expect(friendshipRepository.deleteAllByUserId).toHaveBeenCalledWith(userId, session);
-      expect(userRepository.deleteById).toHaveBeenCalledWith(userId, session);
 
       expect(session.withTransaction).toHaveBeenCalledOnce();
       expect(session.endSession).toHaveBeenCalledOnce();
     });
 
     it("should throw a 404 error when the user does not exist", async () => {
-      vi.mocked(userRepository.findById).mockResolvedValue(null);
-
-      const startSessionSpy = vi.spyOn(mongoose, "startSession");
+      vi.mocked(userRepository.deleteById).mockResolvedValue(null);
 
       await expect(deleteAccount(userId)).rejects.toMatchObject({
-        statusCode: 404
+        statusCode: 404,
       });
 
-      expect(startSessionSpy).not.toHaveBeenCalled();
+      expect(userRepository.deleteById).toHaveBeenCalledWith(userId, session);
 
       expect(refreshTokenRepository.deleteByUserId).not.toHaveBeenCalled();
       expect(userIdentityRepository.deleteByUserId).not.toHaveBeenCalled();
       expect(friendRequestRepository.deleteAllByUserId).not.toHaveBeenCalled();
       expect(friendshipRepository.deleteAllByUserId).not.toHaveBeenCalled();
-      expect(userRepository.deleteById).not.toHaveBeenCalled();
+
+      expect(session.withTransaction).toHaveBeenCalledOnce();
+      expect(session.endSession).toHaveBeenCalledOnce();
     });
   });
 });

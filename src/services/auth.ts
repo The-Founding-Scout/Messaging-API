@@ -57,28 +57,43 @@ export async function registerUser(email: string, username: string, password: st
 };
 
 
-export async function loginUser(identifier: string, password: string) {
-  // Checking if the user exists or not
 
+export async function loginUser(identifier: string, password: string) {
+  // Normalize login identifier
   const normalizedIdentifier = identifier.trim();
 
   const loginIdentifier = normalizedIdentifier.includes("@")
     ? normalizedIdentifier.toLowerCase()
     : normalizedIdentifier;
 
+  // Find user
   const user = await userRepository.findByLoginIdentifier(loginIdentifier);
 
-  if (!user || !user.passwordHash) throw new AppError("Invalid credentials", 401);
+  if (!user || !user.passwordHash) {
+    throw new AppError("Invalid credentials", 401);
+  }
 
-  const isPasswordValid = await pwd.verifyPassword(password, user.passwordHash);
+  // Enforce bcrypt's 72-byte password limit
+  if (Buffer.byteLength(password, "utf8") > pwd.MAX_PASSWORD_BYTES) {
+    throw new AppError("Invalid credentials", 401);
+  }
 
-  if (!isPasswordValid) throw new AppError("Invalid credentials", 401);
+  // Verify password
+  const isPasswordValid = await pwd.verifyPassword(
+    password,
+    user.passwordHash
+  );
 
-  const accessToken: string = generateAccessToken(user._id.toString());
-  const refreshToken: string = generateRefreshToken(user._id.toString());
+  if (!isPasswordValid) {
+    throw new AppError("Invalid credentials", 401);
+  }
 
+  // Generate tokens
+  const accessToken = generateAccessToken(user._id.toString());
+  const refreshToken = generateRefreshToken(user._id.toString());
+
+  // Store hashed refresh token
   const tokenHash = hashToken(refreshToken);
-
   const expiresAt = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000);
 
   await refreshTokenRepository.create({
@@ -87,10 +102,9 @@ export async function loginUser(identifier: string, password: string) {
     expiresAt
   });
 
-
   return {
-    accessToken: accessToken,
-    refreshToken: refreshToken,
+    accessToken,
+    refreshToken,
     user: {
       id: user._id.toString(),
       username: user.username,
@@ -98,9 +112,7 @@ export async function loginUser(identifier: string, password: string) {
       displayName: user.displayName,
     }
   };
-};
-
-
+}
 
 
 export async function googleLogin(idToken: string) {

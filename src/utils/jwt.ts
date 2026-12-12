@@ -1,7 +1,9 @@
+import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
+
 import { JWT_SECRET, REFRESH_TOKEN_SECRET } from "@/config/env.js";
-import AppError from "./app-error.js";
+import AppError from "@/utils/app-error.js";
 
 
 export function generateAccessToken(userId: string): string {
@@ -29,7 +31,7 @@ export function verifyRefreshToken(token: string): string {
     throw new AppError("Invalid or expired refresh token", 401);
   }
 
-  if (typeof payload === "string" || typeof payload.sub !== "string") {
+  if(typeof payload === "string" || typeof payload.sub !== "string" || !mongoose.isValidObjectId(payload.sub)) {
     throw new AppError("Invalid refresh token", 401);
   }
 
