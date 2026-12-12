@@ -1,4 +1,5 @@
 
+import mongoose from "mongoose";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as refreshTokenRepository from "@/repositories/refresh-token.js";
@@ -29,8 +30,24 @@ describe("refreshUser()", () => {
   const newRefreshToken = "new-refresh-token";
   const newAccessToken = "new-access-token";
 
+  let session: {
+    withTransaction: ReturnType<typeof vi.fn>;
+    endSession: ReturnType<typeof vi.fn>;
+  };
+
   beforeEach(() => {
+    vi.restoreAllMocks();
     vi.resetAllMocks();
+
+    session = {
+      withTransaction: vi.fn(
+        async (callback: () => Promise<unknown>) => callback()
+      ),
+      endSession: vi.fn().mockResolvedValue(undefined)
+    };
+
+    vi.spyOn(mongoose, "startSession")
+      .mockResolvedValue(session as never);
 
     vi.mocked(jwt.verifyRefreshToken)
       .mockReturnValue(userId);
@@ -57,10 +74,14 @@ describe("refreshUser()", () => {
     expect(jwt.verifyRefreshToken)
       .toHaveBeenCalledWith(oldRefreshToken);
 
+    expect(session.withTransaction)
+      .toHaveBeenCalledOnce();
+
     expect(refreshTokenRepository.revokeActiveToken)
       .toHaveBeenCalledWith(
         `hashed-${oldRefreshToken}`,
-        userId
+        userId,
+        session
       );
 
     expect(refreshTokenRepository.create)
@@ -69,13 +90,16 @@ describe("refreshUser()", () => {
           userId,
           tokenHash: `hashed-${newRefreshToken}`,
           expiresAt: expect.any(Date)
-        })
+        }),
+        session
       );
 
     expect(result).toEqual({
       accessToken: newAccessToken,
       refreshToken: newRefreshToken
     });
+
+    expect(session.endSession).toHaveBeenCalledOnce();
   });
 
   it("should reject an invalid refresh JWT", async () => {
@@ -86,6 +110,8 @@ describe("refreshUser()", () => {
     await expect(
       refreshUser("invalid-token")
     ).rejects.toThrow("Invalid refresh token");
+
+    expect(mongoose.startSession).not.toHaveBeenCalled();
 
     expect(refreshTokenRepository.revokeActiveToken)
       .not.toHaveBeenCalled();
@@ -106,5 +132,18 @@ describe("refreshUser()", () => {
 
     expect(refreshTokenRepository.create)
       .not.toHaveBeenCalled();
+
+    expect(session.endSession).toHaveBeenCalledOnce();
+  });
+
+  it("should close the session if creating the replacement token fails", async () => {
+    vi.mocked(refreshTokenRepository.create)
+      .mockRejectedValue(new Error("Database error"));
+
+    await expect(
+      refreshUser(oldRefreshToken)
+    ).rejects.toThrow("Database error");
+
+    expect(session.endSession).toHaveBeenCalledOnce();
   });
 });

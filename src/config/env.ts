@@ -17,18 +17,26 @@ const gcpIosClientId = process.env.GOOGLE_CLOUD_IOS_CLIENT_ID;
 
 
 if (!APIKey) throw new Error("There is no API key");
+if (!/^[a-fA-F0-9]{64}$/.test(APIKey)) throw new Error("Invalid API key format.");
+
 if (!clientOrigin) throw new Error("CLIENT_ORIGIN is not defined.");
 
 try {
   const url = new URL(clientOrigin);
-  if (url.origin !== clientOrigin) throw new Error();
-  
+
+  if (
+    url.origin !== clientOrigin ||
+    !["http:", "https:"].includes(url.protocol)
+  ) {
+    throw new Error();
+  }
 } catch {
-  throw new Error("CLIENT_ORIGIN must be a valid origin.");
+  throw new Error("CLIENT_ORIGIN must be a valid HTTP/HTTPS origin.");
 }
 
-if (!jwtSecret) throw new Error("ACCESS_TOKEN_SECRET is not defined.");
-if (!refreshTokenSecret) throw new Error("REFRESH_TOKEN_SECRET is not defined.");
+if (!jwtSecret || !/^[a-fA-F0-9]{64}$/.test(jwtSecret)) throw new Error("invalid format for the access token secret.");
+if (!refreshTokenSecret || !/^[a-fA-F0-9]{64}$/.test(refreshTokenSecret)) throw new Error("invalid format for the refresh token secret.");
+
 
 if (!mongoUri) throw new Error("MONGODB_URI is not defined.");
 

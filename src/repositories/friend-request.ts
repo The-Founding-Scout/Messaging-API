@@ -1,9 +1,17 @@
 import { type ClientSession } from "mongoose";
 import FriendRequest from "@/models/FriendRequest.js";
 
+
 export async function create(senderId: string, receiverId: string) {
-  return FriendRequest.create({ senderId, receiverId });
+  const [firstId, secondId] = [senderId, receiverId].sort();
+
+  return FriendRequest.create({
+    senderId,
+    receiverId,
+    pairKey: `${firstId}:${secondId}`,
+  });
 }
+
 
 export async function findPendingRequest(senderId: string, receiverId: string) {
   return FriendRequest.findOne({

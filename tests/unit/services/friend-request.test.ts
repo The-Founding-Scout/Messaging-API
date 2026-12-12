@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import * as userRepository from "@/repositories/user.js";
 import * as friendshipRepository from "@/repositories/friendship.js";
 import * as friendRequestRepository from "@/repositories/friend-request.js";
+import * as databaseError from "@/utils/database-error.js";
 
 import {
   sendFriendRequest,
@@ -37,6 +38,16 @@ vi.mock("@/repositories/friend-request.js", () => ({
   acceptPendingRequest: vi.fn(),
   rejectPendingRequest: vi.fn(),
   deletePendingRequest: vi.fn(),
+}));
+
+vi.mock("@/utils/database-error.js", () => ({
+  isDuplicateKeyError: vi.fn(
+    (error: unknown) =>
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === 11000,
+  ),
 }));
 
 vi.mock("mongoose", () => ({
@@ -256,6 +267,25 @@ describe("sendFriendRequest()", () => {
     });
 
     expect(friendRequestRepository.create).not.toHaveBeenCalled();
+  });
+
+  it("should reject concurrent duplicate requests", async () => {
+    const duplicateKeyError = { code: 11000 };
+
+    vi.mocked(friendRequestRepository.create).mockRejectedValue(
+      duplicateKeyError,
+    );
+
+    await expect(
+      sendFriendRequest(senderId, receiverId),
+    ).rejects.toMatchObject({
+      message: "A pending friend request already exists between these users",
+      statusCode: 409,
+    });
+
+    expect(databaseError.isDuplicateKeyError).toHaveBeenCalledWith(
+      duplicateKeyError,
+    );
   });
 });
 

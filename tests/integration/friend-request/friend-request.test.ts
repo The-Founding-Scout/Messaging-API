@@ -1,3 +1,4 @@
+
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { api } from "../../helpers/api.js";
@@ -10,6 +11,7 @@ describe("Friend request integration", () => {
   let receiverId: string;
   let senderToken: string;
   let receiverToken: string;
+  let pairKey: string;
 
   async function createAuthenticatedUser(
     username: string,
@@ -62,6 +64,8 @@ describe("Friend request integration", () => {
     receiverId = receiver.id;
     senderToken = sender.token;
     receiverToken = receiver.token;
+
+    pairKey = [senderId, receiverId].sort().join(":");
   });
 
   describe("POST /friend-request", () => {
@@ -92,7 +96,11 @@ describe("Friend request integration", () => {
 
   describe("GET /friend-request/sent", () => {
     it("should return the authenticated user's sent requests", async () => {
-      await FriendRequest.create({ senderId, receiverId });
+      await FriendRequest.create({
+        senderId,
+        receiverId,
+        pairKey,
+      });
 
       const response = await api
         .get("/friend-request/sent")
@@ -107,7 +115,11 @@ describe("Friend request integration", () => {
 
   describe("GET /friend-request/received", () => {
     it("should return the authenticated user's received requests", async () => {
-      await FriendRequest.create({ senderId, receiverId });
+      await FriendRequest.create({
+        senderId,
+        receiverId,
+        pairKey,
+      });
 
       const response = await api
         .get("/friend-request/received")
@@ -125,6 +137,7 @@ describe("Friend request integration", () => {
       const friendRequest = await FriendRequest.create({
         senderId,
         receiverId,
+        pairKey,
       });
 
       const response = await api
@@ -155,6 +168,7 @@ describe("Friend request integration", () => {
       const friendRequest = await FriendRequest.create({
         senderId,
         receiverId,
+        pairKey,
       });
 
       const response = await api
@@ -184,6 +198,7 @@ describe("Friend request integration", () => {
       const friendRequest = await FriendRequest.create({
         senderId,
         receiverId,
+        pairKey,
       });
 
       const response = await api

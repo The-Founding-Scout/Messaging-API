@@ -15,8 +15,14 @@ export type UserCreationData = {
   avatar?: string | null;
 };
 
-export function findById(userId: string) {
-  return User.findById(userId);
+export function findById(userId: string, session?: ClientSession) {
+  const query = User.findById(userId);
+  return session ? query.session(session) : query;
+}
+
+export function findByEmail(email: string, session?: ClientSession) {
+  const query = User.findOne({ email });
+  return session ? query.session(session) : query;
 }
 
 export function findByUsername(username: string) {
@@ -60,10 +66,9 @@ export function findByLoginIdentifier(identifier: string) {
   }).select("+passwordHash");
 }
 
-export function findByEmail(email: string) {
-  return User.findOne({ email });
-}
+export async function create(user: UserCreationData, session?: ClientSession) {
+  if (!session) return User.create(user);
 
-export function create(user: UserCreationData) {
-  return User.create(user);
+  const [createdUser] = await User.create([user], { session });
+  return createdUser;
 }

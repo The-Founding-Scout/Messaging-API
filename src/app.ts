@@ -15,8 +15,6 @@ import corsMiddleware from "@/middleware/cors.js";
 
 const app = express();
 
-
-
 app.use(helmet());
 app.use(corsMiddleware);
 app.use(express.json({ limit: "10kb" }));

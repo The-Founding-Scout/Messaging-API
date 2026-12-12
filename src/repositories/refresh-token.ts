@@ -14,21 +14,27 @@ export function deleteByUserId(userId: string, session?: ClientSession) {
   );
 }
 
-export function create(data: RefreshTokenCreationData) {
-  return RefreshToken.create(data);
+export function create(data: RefreshTokenCreationData, session?: ClientSession) {
+  return new RefreshToken(data).save(session ? { session } : {});
 }
 
-export function revokeActiveToken(oldTokenHash: string, userId: string) {
-  return RefreshToken.findOneAndUpdate({
-    tokenHash: oldTokenHash,
-    userId: userId,
-    revokedAt: null,
-    expiresAt: { $gt: new Date() }
-  },
+
+export function revokeActiveToken(oldTokenHash: string, userId: string, session?: ClientSession) {
+  return RefreshToken.findOneAndUpdate(
+    {
+      tokenHash: oldTokenHash,
+      userId,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() }
+    },
     { $set: { revokedAt: new Date() } },
-    { returnDocument: "before" }
+    {
+      returnDocument: "before",
+      ...(session ? { session } : {})
+    }
   );
 }
+
 
 export function deleteByTokenHash(tokenHash: string) {
   return RefreshToken.deleteOne({

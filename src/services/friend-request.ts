@@ -4,6 +4,7 @@ import * as friendshipRepository from "@/repositories/friendship.js";
 import * as friendRequestRepository from "@/repositories/friend-request.js";
 import { findById } from "@/repositories/user.js";
 import AppError from "@/utils/app-error.js";
+import { isDuplicateKeyError } from "@/utils/database-error.js";
 
 
 export async function sendFriendRequest(userId: string, receiverId: string) {
@@ -23,7 +24,15 @@ export async function sendFriendRequest(userId: string, receiverId: string) {
   if (reverseRequest) throw new AppError("This user has already sent you a friend request. You can accept their request instead.", 409);
 
 
-  return friendRequestRepository.create(userId, receiverId);
+  try {
+    return await friendRequestRepository.create(userId, receiverId);
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      throw new AppError("A pending friend request already exists between these users", 409);
+    }
+
+    throw error;
+  }
 }
 
 
