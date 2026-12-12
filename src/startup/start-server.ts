@@ -10,7 +10,7 @@ export default async function startServer() {
       console.log(`Server running on port ${PORT}`);
     });
   } catch (error) {
-    console.error("Failed to start the server.");
+    console.error("Failed to start the server : ", error);
     throw error;
   }
 }
