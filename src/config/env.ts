@@ -16,6 +16,14 @@ const gcpWebClientId = process.env.GOOGLE_CLOUD_WEB_CLIENT_ID;
 const gcpAndroidClientId = process.env.GOOGLE_CLOUD_ANDROID_CLIENT_ID;
 const gcpIosClientId = process.env.GOOGLE_CLOUD_IOS_CLIENT_ID;
 
+const nodeEnv = process.env.NODE_ENV;
+
+if (!["development", "test", "production"].includes(nodeEnv ?? "")) {
+  throw new Error("Invalid environment configuration.");
+}
+
+export const NODE_ENV = nodeEnv;
+
 function isValidSecret(value: string | undefined): value is string {
   return Boolean(value && /^[a-fA-F0-9]{64}$/.test(value));
 }
