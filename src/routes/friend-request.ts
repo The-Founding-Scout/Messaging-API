@@ -3,8 +3,8 @@ import { Router } from "express";
 import * as friendRequestController from "@/controllers/friend-request.js";
 
 import validate from "@/middleware/validate.js";
-import validateParams from "@/middleware/validate-params.js";
 import authenticate from "@/middleware/authenticate.js";
+import validateParams from "@/middleware/validate-params.js";
 
 import { sendFriendRequestSchema, friendRequestParamsSchema } from "@/schemas/friend-request.js";
 

@@ -1,7 +1,6 @@
-
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { api } from "../../helpers/api.js"; 
+import { api } from "../../helpers/api.js";
 import User from "../../../src/models/User.js";
 import FriendRequest from "../../../src/models/FriendRequest.js";
 import Friendship from "../../../src/models/Friendship.js";
@@ -142,6 +141,13 @@ describe("Friend request integration", () => {
 
       expect(updatedRequest?.status).toBe("rejected");
     });
+
+    it("should reject an invalid friend request ID", async () => {
+      await api
+        .patch("/friend-request/123/reject")
+        .set("Authorization", `Bearer ${receiverToken}`)
+        .expect(400);
+    });
   });
 
   describe("DELETE /friend-request/:requestId", () => {
@@ -163,6 +169,13 @@ describe("Friend request integration", () => {
       const deletedRequest = await FriendRequest.findById(friendRequest.id);
 
       expect(deletedRequest).toBeNull();
+    });
+
+    it("should reject a MongoDB operator-like ID", async () => {
+      await api
+        .delete("/friend-request/%7B%22%24ne%22%3Anull%7D")
+        .set("Authorization", `Bearer ${senderToken}`)
+        .expect(400);
     });
   });
 
@@ -196,6 +209,12 @@ describe("Friend request integration", () => {
       expect(friendship?.user1Id.toString()).toBe(senderId);
       expect(friendship?.user2Id.toString()).toBe(receiverId);
     });
-  });
 
+    it("should reject an invalid friend request ID", async () => {
+      await api
+        .patch("/friend-request/invalid-id/accept")
+        .set("Authorization", `Bearer ${receiverToken}`)
+        .expect(400);
+    });
+  });
 });
