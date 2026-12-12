@@ -1,1 +1,0 @@
-{"version":3,"file":"Friendship.d.ts","sourceRoot":"","sources":["../../src/models/Friendship.ts"],"names":[],"mappings":"AAAA,OAAO,EAAiB,KAAK,EAAE,MAAM,UAAU,CAAC;AAEhD,MAAM,WAAW,WAAW;IAC1B,OAAO,EAAE,KAAK,CAAC,QAAQ,CAAC;IACxB,OAAO,EAAE,KAAK,CAAC,QAAQ,CAAC;CACzB;AAuBD,QAAA,MAAM,UAAU;;;;;;;;;;EAAqD,CAAC;AACtE,eAAe,UAAU,CAAC"}

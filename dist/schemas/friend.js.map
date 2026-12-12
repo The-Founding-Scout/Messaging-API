@@ -1,1 +1,0 @@
-{"version":3,"file":"friend.js","sourceRoot":"","sources":["../../src/schemas/friend.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,CAAC,EAAE,MAAM,KAAK,CAAC;AAExB,MAAM,CAAC,MAAM,kBAAkB,GAAG,CAAC,CAAC,MAAM,CAAC;IACzC,QAAQ,EAAE,CAAC,CAAC,MAAM,EAAE,CAAC,KAAK,CAAC,mBAAmB,EAAE;QAC9C,OAAO,EAAE,mBAAmB;KAC7B,CAAC;CACH,CAAC,CAAC"}
