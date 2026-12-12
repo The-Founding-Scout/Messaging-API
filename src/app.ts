@@ -14,6 +14,7 @@ import corsMiddleware from "@/middleware/cors.js";
 
 
 const app = express();
+app.set("trust proxy", 1);
 
 // middleware
 app.use(helmet());
