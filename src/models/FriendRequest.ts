@@ -3,6 +3,7 @@ import { Schema, model, Types } from "mongoose";
 export interface IFriendRequest {
   senderId: Types.ObjectId;
   receiverId: Types.ObjectId;
+  pairKey: string;
   status: "pending" | "accepted" | "rejected";
 }
 
@@ -18,6 +19,10 @@ const friendRequestSchema = new Schema<IFriendRequest>(
       ref: "User",
       required: true,
     },
+    pairKey: {
+      type: String,
+      required: true,
+    },
     status: {
       type: String,
       enum: ["pending", "accepted", "rejected"],
@@ -28,8 +33,14 @@ const friendRequestSchema = new Schema<IFriendRequest>(
 );
 
 friendRequestSchema.index(
-  { senderId: 1, receiverId: 1, status: 1 },
-  { unique: true, partialFilterExpression: { status: "pending" } }
+  { pairKey: 1, status: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: "pending",
+      pairKey: { $type: "string" },
+    },
+  }
 );
 
 friendRequestSchema.index({ senderId: 1, createdAt: -1 });

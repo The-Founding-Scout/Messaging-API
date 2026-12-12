@@ -14,10 +14,10 @@ jobs:
 
     env:
       PORT: 3000
-      API_KEY: ci-test-api-key
+      API_KEY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
       CLIENT_ORIGIN: http://localhost:5173
-      ACCESS_TOKEN_SECRET: ci-only-access-secret-for-testing
-      REFRESH_TOKEN_SECRET: ci-only-refresh-secret-for-testing
+      ACCESS_TOKEN_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      REFRESH_TOKEN_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
       MONGODB_URI: mongodb://localhost:27017/messaging_api?replicaSet=rs0
       TEST_MONGODB_URI: mongodb://localhost:27017/messaging_api_test?replicaSet=rs0
       GOOGLE_CLOUD_WEB_CLIENT_ID: ci-test-web-client-id

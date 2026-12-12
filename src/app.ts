@@ -15,22 +15,25 @@ import corsMiddleware from "@/middleware/cors.js";
 
 const app = express();
 
-
-
+// middleware
 app.use(helmet());
 app.use(corsMiddleware);
 app.use(express.json({ limit: "10kb" }));
-app.use(morgan("dev"));
+app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+
+app.get("/health", (req, res) => { res.status(200).json({ status: "ok" }); });
+
 app.use(rateLimitMiddleware);
 app.use(verifyApiKey);
 
+// routes
 app.get("/", (req, res) => { res.json({ message: "Messaging API is running" }); });
 app.use("/auth", authRouter);
 app.use("/u", userRouter);
 app.use("/friend-request", friendRequestRouter);
 app.use("/friends", friendRouter);
 
-
+// fallback
 app.use(errorMiddleware);
 
 export default app;

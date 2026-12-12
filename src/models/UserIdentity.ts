@@ -1,12 +1,12 @@
 import mongoose, { Schema } from "mongoose";
 
-type AuthProvider = "google" | "apple" | "microsoft";
+type AuthProvider = "google";
 
 const userIdentitySchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
   provider: {
     type: String,
-    enum: ["google", "apple", "microsoft"] satisfies AuthProvider[],
+    enum: ["google"] satisfies AuthProvider[],
     required: true
   },
   providerUserId: { type: String, required: true }
@@ -17,6 +17,7 @@ userIdentitySchema.index(
   { unique: true }
 );
 
+userIdentitySchema.index({ userId: 1 });
 
 const UserIdentity = mongoose.model("UserIdentity", userIdentitySchema);
 export default UserIdentity;

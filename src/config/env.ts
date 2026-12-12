@@ -1,9 +1,10 @@
+
 import dotenv from "dotenv";
+
 dotenv.config();
 
-
 const port = process.env.PORT;
-const APIKey = process.env.API_KEY;
+const apiKey = process.env.API_KEY;
 const clientOrigin = process.env.CLIENT_ORIGIN;
 
 const jwtSecret = process.env.ACCESS_TOKEN_SECRET;
@@ -15,41 +16,76 @@ const gcpWebClientId = process.env.GOOGLE_CLOUD_WEB_CLIENT_ID;
 const gcpAndroidClientId = process.env.GOOGLE_CLOUD_ANDROID_CLIENT_ID;
 const gcpIosClientId = process.env.GOOGLE_CLOUD_IOS_CLIENT_ID;
 
-
-if (!APIKey) throw new Error("There is no API key");
-if (!clientOrigin) throw new Error("CLIENT_ORIGIN is not defined.");
-
-try {
-  const url = new URL(clientOrigin);
-  if (url.origin !== clientOrigin) throw new Error();
-  
-} catch {
-  throw new Error("CLIENT_ORIGIN must be a valid origin.");
+function isValidSecret(value: string | undefined): value is string {
+  return Boolean(value && /^[a-fA-F0-9]{64}$/.test(value));
 }
 
-if (!jwtSecret) throw new Error("ACCESS_TOKEN_SECRET is not defined.");
-if (!refreshTokenSecret) throw new Error("REFRESH_TOKEN_SECRET is not defined.");
+function isValidClientOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
 
-if (!mongoUri) throw new Error("MONGODB_URI is not defined.");
+    return (
+      url.origin === value &&
+      ["http:", "https:"].includes(url.protocol)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isValidMongoUri(value: string): boolean {
+  try {
+    const url = new URL(value);
+
+    return ["mongodb:", "mongodb+srv:"].includes(url.protocol);
+  } catch {
+    return false;
+  }
+}
+
+// Validate required configuration.
+
+if (!apiKey || !/^[a-fA-F0-9]{64}$/.test(apiKey)) {
+  throw new Error("Invalid environment configuration.");
+}
+
+if (!clientOrigin || !isValidClientOrigin(clientOrigin)) {
+  throw new Error("Invalid environment configuration.");
+}
+
+if (!isValidSecret(jwtSecret) || !isValidSecret(refreshTokenSecret)) {
+  throw new Error("Invalid environment configuration.");
+}
+
+if (!mongoUri || !isValidMongoUri(mongoUri)) {
+  throw new Error("Invalid environment configuration.");
+}
 
 const parsedPort = Number(port);
-if (!port) throw new Error("PORT is not defined.");
-if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) throw new Error("PORT must be a valid port number.");
 
+if (
+  !port ||
+  !Number.isInteger(parsedPort) ||
+  parsedPort < 1 ||
+  parsedPort > 65535
+) {
+  throw new Error("Invalid environment configuration.");
+}
 
-if (!gcpWebClientId) throw new Error("GOOGLE_CLOUD_WEB_CLIENT_ID is not defined.");
-if (!gcpAndroidClientId) throw new Error("GOOGLE_CLOUD_ANDROID_CLIENT_ID is not defined.");
-if (!gcpIosClientId) throw new Error("GOOGLE_CLOUD_IOS_CLIENT_ID is not defined.");
+if (!gcpWebClientId || !gcpAndroidClientId || !gcpIosClientId) {
+  throw new Error("Invalid environment configuration.");
+}
 
+// Export validated configuration.
 
-export const API_KEY = APIKey;
+export const API_KEY = apiKey;
 export const CLIENT_ORIGIN = clientOrigin;
 
 export const PORT = parsedPort;
 export const MONGODB_URI = mongoUri;
 
-export const JWT_SECRET: string = jwtSecret;
-export const REFRESH_TOKEN_SECRET: string = refreshTokenSecret;
+export const JWT_SECRET = jwtSecret;
+export const REFRESH_TOKEN_SECRET = refreshTokenSecret;
 
 export const GOOGLE_WEB_CLIENT_ID = gcpWebClientId;
 export const GOOGLE_ANDROID_CLIENT_ID = gcpAndroidClientId;

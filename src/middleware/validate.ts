@@ -8,7 +8,11 @@ export default function validate(schema: z.ZodType) {
     if (!result.success) {
       return res.status(400).json({
         message: "Validation failed",
-        errors: result.error.issues,
+        errors: result.error.issues.map(({ path, code, message }) => ({
+          path,
+          code,
+          message,
+        })),
       });
     }
 

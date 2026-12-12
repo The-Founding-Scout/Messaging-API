@@ -8,19 +8,22 @@ import * as userRepository from "@/repositories/user.js";
 import type { UserUpdates } from "@/repositories/user.js";
 
 import AppError from "@/utils/app-error.js";
+import { isDuplicateKeyError } from "@/utils/database-error.js";
 
 
 export async function getProfileData(userId: string) {
   const user = await userRepository.findById(userId);
 
-  if (!user) throw new AppError("User not found", 404);
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
 
   return {
     id: user.id,
     username: user.username,
     email: user.email,
     displayName: user.displayName,
-    avatar: user.avatar
+    avatar: user.avatar,
   };
 }
 
@@ -52,21 +55,10 @@ export async function updateProfile(userId: string, updates: UserUpdates) {
       username: updatedUser.username,
       email: updatedUser.email,
       displayName: updatedUser.displayName,
-      avatar: updatedUser.avatar
+      avatar: updatedUser.avatar,
     };
-
-  } catch (error: unknown) {
-    // checking if the username already exists in the MongoDB,
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === 11000 &&
-      "keyPattern" in error &&
-      error.keyPattern &&
-      typeof error.keyPattern === "object" &&
-      "username" in error.keyPattern
-    ) {
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
       throw new AppError("Username is already taken", 409);
     }
 
@@ -75,28 +67,21 @@ export async function updateProfile(userId: string, updates: UserUpdates) {
 }
 
 
-
 export async function deleteAccount(userId: string) {
-  const user = await userRepository.findById(userId);
-
-  if (!user) {
-    throw new AppError("User not found", 404);
-  }
-
   const session = await mongoose.startSession();
 
   try {
     await session.withTransaction(async () => {
-      await refreshTokenRepository.deleteByUserId(userId, session);
-      await userIdentityRepository.deleteByUserId(userId, session);
-      await friendRequestRepository.deleteAllByUserId(userId, session);
-      await friendshipRepository.deleteAllByUserId(userId, session);
-
       const deletedUser = await userRepository.deleteById(userId, session);
 
       if (!deletedUser) {
         throw new AppError("User not found", 404);
       }
+
+      await refreshTokenRepository.deleteByUserId(userId, session);
+      await userIdentityRepository.deleteByUserId(userId, session);
+      await friendRequestRepository.deleteAllByUserId(userId, session);
+      await friendshipRepository.deleteAllByUserId(userId, session);
     });
   } finally {
     await session.endSession();

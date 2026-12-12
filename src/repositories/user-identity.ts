@@ -14,10 +14,18 @@ export function deleteByUserId(userId: string, session?: ClientSession) {
   );
 }
 
-export function findByProviderAndProviderUserId(provider: "google", providerUserId: string) {
-  return UserIdentity.findOne({ provider, providerUserId });
+export function findByProviderAndProviderUserId(
+  provider: "google",
+  providerUserId: string,
+  session?: ClientSession
+) {
+  const query = UserIdentity.findOne({ provider, providerUserId });
+  return session ? query.session(session) : query;
 }
 
-export function create(identityData: UserIdentityData) {
-  return UserIdentity.create(identityData);
+export async function create(identityData: UserIdentityData, session?: ClientSession) {
+  if (!session) return UserIdentity.create(identityData);
+
+  const [createdIdentity] = await UserIdentity.create([identityData], { session });
+  return createdIdentity;
 }

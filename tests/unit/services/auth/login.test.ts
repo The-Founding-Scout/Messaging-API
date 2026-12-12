@@ -18,6 +18,7 @@ vi.mock("@/repositories/refresh-token.js", () => ({
 }));
 
 vi.mock("@/utils/password.js", () => ({
+  MAX_PASSWORD_BYTES: 72,
   hashPassword: vi.fn(),
   verifyPassword: vi.fn()
 }));
