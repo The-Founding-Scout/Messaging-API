@@ -9,8 +9,8 @@ export default async function startServer() {
     return app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
-  } catch {
-    console.error("Failed to start the server.");
-    throw new Error("Server startup failed.");
+  } catch (error) {
+    console.error("Failed to start the server : ", error);
+    throw error;
   }
 }
