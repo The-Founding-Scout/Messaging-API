@@ -1,7 +1,5 @@
 import mongoose, { Schema } from "mongoose";
 
-
-
 type ConversationType = "direct" | "group";
 
 const conversationSchema = new Schema({
@@ -10,11 +8,10 @@ const conversationSchema = new Schema({
     enum: ["direct", "group"] satisfies ConversationType[],
     required: true
   },
-  participants: [{
-    type: Schema.Types.ObjectId,
-    ref: "User",
-    required: true
-  }],
+  directKey: {
+    type: String,
+    default: null
+  },
   name: {
     type: String,
     trim: true,
@@ -31,7 +28,15 @@ const conversationSchema = new Schema({
   }
 }, { timestamps: true });
 
-
+conversationSchema.index(
+  { directKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      type: "direct"
+    }
+  }
+);
 
 const Conversation = mongoose.model("Conversation", conversationSchema);
 export default Conversation;
