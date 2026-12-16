@@ -1,9 +1,12 @@
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import mongoose from "mongoose";
 
 import * as userRepository from "@/repositories/user.js";
 import * as friendshipRepository from "@/repositories/friendship.js";
 import * as friendRequestRepository from "@/repositories/friend-request.js";
+import * as conversationRepository from "@/repositories/conversation.js";
+import * as conversationMemberRepository from "@/repositories/conversation-member.js";
 import * as databaseError from "@/utils/database-error.js";
 
 import {
@@ -39,6 +42,14 @@ vi.mock("@/repositories/friend-request.js", () => ({
   deletePendingRequest: vi.fn(),
 }));
 
+vi.mock("@/repositories/conversation.js", () => ({
+  createDirectConversation: vi.fn(),
+}));
+
+vi.mock("@/repositories/conversation-member.js", () => ({
+  createMany: vi.fn(),
+}));
+
 vi.mock("@/utils/database-error.js", () => ({
   isDuplicateKeyError: vi.fn(
     (error: unknown) =>
@@ -62,6 +73,7 @@ vi.mock("mongoose", () => ({
 const senderId = "691234567890123456789012";
 const receiverId = "691234567890123456789013";
 const requestId = "691234567890123456789014";
+const conversationId = "691234567890123456789015";
 
 const mockReceiver = {
   _id: receiverId,
@@ -83,6 +95,10 @@ const mockAcceptedRequest = {
 const mockRejectedRequest = {
   ...mockFriendRequest,
   status: "rejected",
+};
+
+const mockConversation = {
+  _id: conversationId,
 };
 
 const mockSentRequests = [mockFriendRequest];
@@ -111,6 +127,14 @@ function setupSessionMock() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+
+  vi.mocked(databaseError.isDuplicateKeyError).mockImplementation(
+    (error: unknown) =>
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === 11000,
+  );
 
   vi.mocked(userRepository.findById).mockResolvedValue(
     mockReceiver as never,
@@ -155,6 +179,12 @@ beforeEach(() => {
   vi.mocked(friendRequestRepository.deletePendingRequest).mockResolvedValue(
     mockFriendRequest as never,
   );
+
+  vi.mocked(conversationRepository.createDirectConversation)
+    .mockResolvedValue(mockConversation as never);
+
+  vi.mocked(conversationMemberRepository.createMany)
+    .mockResolvedValue([] as never);
 
   setupSessionMock();
 });
@@ -325,7 +355,7 @@ describe("getAllReceivedFriendRequests()", () => {
 // =============================================================================
 
 describe("acceptFriendRequest()", () => {
-  it("should accept a friend request and create a friendship", async () => {
+  it("should accept a friend request and create a friendship and conversation", async () => {
     const result = await acceptFriendRequest(receiverId, requestId);
 
     expect(mongoose.startSession).toHaveBeenCalled();
@@ -338,11 +368,31 @@ describe("acceptFriendRequest()", () => {
 
     expect(
       friendRequestRepository.acceptPendingRequest,
-    ).toHaveBeenCalledWith(requestId, receiverId, mockSession);
+    ).toHaveBeenCalledWith(
+      requestId,
+      receiverId,
+      mockSession,
+    );
 
     expect(friendshipRepository.create).toHaveBeenCalledWith(
       senderId,
       receiverId,
+      mockSession,
+    );
+
+    expect(
+      conversationRepository.createDirectConversation,
+    ).toHaveBeenCalledWith(
+      senderId,
+      receiverId,
+      mockSession,
+    );
+
+    expect(
+      conversationMemberRepository.createMany,
+    ).toHaveBeenCalledWith(
+      conversationId,
+      [senderId, receiverId],
       mockSession,
     );
 
@@ -365,6 +415,9 @@ describe("acceptFriendRequest()", () => {
 
     expect(friendRequestRepository.acceptPendingRequest).not.toHaveBeenCalled();
     expect(friendshipRepository.create).not.toHaveBeenCalled();
+    expect(conversationRepository.createDirectConversation).not.toHaveBeenCalled();
+    expect(conversationMemberRepository.createMany).not.toHaveBeenCalled();
+
     expect(mockSession.abortTransaction).toHaveBeenCalled();
     expect(mockSession.endSession).toHaveBeenCalled();
   });
@@ -379,6 +432,9 @@ describe("acceptFriendRequest()", () => {
 
     expect(friendRequestRepository.acceptPendingRequest).not.toHaveBeenCalled();
     expect(friendshipRepository.create).not.toHaveBeenCalled();
+    expect(conversationRepository.createDirectConversation).not.toHaveBeenCalled();
+    expect(conversationMemberRepository.createMany).not.toHaveBeenCalled();
+
     expect(mockSession.abortTransaction).toHaveBeenCalled();
     expect(mockSession.endSession).toHaveBeenCalled();
   });
@@ -398,6 +454,9 @@ describe("acceptFriendRequest()", () => {
 
     expect(friendRequestRepository.acceptPendingRequest).not.toHaveBeenCalled();
     expect(friendshipRepository.create).not.toHaveBeenCalled();
+    expect(conversationRepository.createDirectConversation).not.toHaveBeenCalled();
+    expect(conversationMemberRepository.createMany).not.toHaveBeenCalled();
+
     expect(mockSession.abortTransaction).toHaveBeenCalled();
     expect(mockSession.endSession).toHaveBeenCalled();
   });
@@ -415,6 +474,9 @@ describe("acceptFriendRequest()", () => {
     });
 
     expect(friendshipRepository.create).not.toHaveBeenCalled();
+    expect(conversationRepository.createDirectConversation).not.toHaveBeenCalled();
+    expect(conversationMemberRepository.createMany).not.toHaveBeenCalled();
+
     expect(mockSession.abortTransaction).toHaveBeenCalled();
     expect(mockSession.endSession).toHaveBeenCalled();
   });
@@ -427,6 +489,46 @@ describe("acceptFriendRequest()", () => {
     await expect(
       acceptFriendRequest(receiverId, requestId),
     ).rejects.toThrow("Database error");
+
+    expect(conversationRepository.createDirectConversation).not.toHaveBeenCalled();
+    expect(conversationMemberRepository.createMany).not.toHaveBeenCalled();
+
+    expect(mockSession.commitTransaction).not.toHaveBeenCalled();
+    expect(mockSession.abortTransaction).toHaveBeenCalled();
+    expect(mockSession.endSession).toHaveBeenCalled();
+  });
+
+  it("should abort the transaction if creating the conversation fails", async () => {
+    vi.mocked(
+      conversationRepository.createDirectConversation,
+    ).mockRejectedValue(new Error("Database error"));
+
+    await expect(
+      acceptFriendRequest(receiverId, requestId),
+    ).rejects.toThrow("Database error");
+
+    expect(friendRequestRepository.acceptPendingRequest).toHaveBeenCalled();
+    expect(friendshipRepository.create).toHaveBeenCalled();
+
+    expect(conversationMemberRepository.createMany).not.toHaveBeenCalled();
+
+    expect(mockSession.commitTransaction).not.toHaveBeenCalled();
+    expect(mockSession.abortTransaction).toHaveBeenCalled();
+    expect(mockSession.endSession).toHaveBeenCalled();
+  });
+
+  it("should abort the transaction if creating conversation members fails", async () => {
+    vi.mocked(
+      conversationMemberRepository.createMany,
+    ).mockRejectedValue(new Error("Database error"));
+
+    await expect(
+      acceptFriendRequest(receiverId, requestId),
+    ).rejects.toThrow("Database error");
+
+    expect(friendRequestRepository.acceptPendingRequest).toHaveBeenCalled();
+    expect(friendshipRepository.create).toHaveBeenCalled();
+    expect(conversationRepository.createDirectConversation).toHaveBeenCalled();
 
     expect(mockSession.commitTransaction).not.toHaveBeenCalled();
     expect(mockSession.abortTransaction).toHaveBeenCalled();

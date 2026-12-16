@@ -2,14 +2,14 @@ import mongoose from "mongoose";
 
 import * as friendshipRepository from "@/repositories/friendship.js";
 import * as friendRequestRepository from "@/repositories/friend-request.js";
+import * as conversationRepository from "@/repositories/conversation.js";
+import * as conversationMemberRepository from "@/repositories/conversation-member.js";
 import { findById } from "@/repositories/user.js";
+
 import AppError from "@/utils/app-error.js";
 import { isDuplicateKeyError } from "@/utils/database-error.js";
 
-export async function sendFriendRequest(
-  userId: string,
-  receiverId: string,
-) {
+export async function sendFriendRequest(userId: string, receiverId: string) {
   if (userId === receiverId) {
     throw new AppError(
       "You cannot send a friend request to yourself",
@@ -115,12 +115,7 @@ export async function acceptFriendRequest(
       );
     }
 
-    const acceptedRequest =
-      await friendRequestRepository.acceptPendingRequest(
-        requestId,
-        userId,
-        session,
-      );
+    const acceptedRequest = await friendRequestRepository.acceptPendingRequest(requestId, userId, session);
 
     if (!acceptedRequest) {
       throw new AppError(
@@ -132,6 +127,22 @@ export async function acceptFriendRequest(
     await friendshipRepository.create(
       request.senderId.toString(),
       request.receiverId.toString(),
+      session,
+    );
+
+    const senderId = request.senderId.toString();
+    const receiverId = request.receiverId.toString();
+
+    const conversation =
+      await conversationRepository.createDirectConversation(
+        senderId,
+        receiverId,
+        session,
+      );
+
+    await conversationMemberRepository.createMany(
+      conversation._id.toString(),
+      [senderId, receiverId],
       session,
     );
 
