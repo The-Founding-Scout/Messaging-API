@@ -1,7 +1,6 @@
-
 import dotenv from "dotenv";
-
 dotenv.config();
+
 
 const port = process.env.PORT;
 const apiKey = process.env.API_KEY;
@@ -71,12 +70,7 @@ if (!mongoUri || !isValidMongoUri(mongoUri)) {
 
 const parsedPort = Number(port);
 
-if (
-  !port ||
-  !Number.isInteger(parsedPort) ||
-  parsedPort < 1 ||
-  parsedPort > 65535
-) {
+if (!port || !Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
   throw new Error("Invalid environment configuration.");
 }
 
