@@ -31,10 +31,32 @@ export const refreshRateLimit = rateLimit({
   },
 });
 
+export const forgotPasswordRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    message: "Too many password reset requests. Please try again later.",
+  },
+});
+
+export const verifyResetCodeRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    message: "Too many reset code attempts. Please try again later.",
+  },
+});
+
 export const resetAuthRateLimits = () => {
   const testIp = "127.0.0.1";
 
   loginRateLimit.resetKey(testIp);
   registerRateLimit.resetKey(testIp);
   refreshRateLimit.resetKey(testIp);
+  forgotPasswordRateLimit.resetKey(testIp);
+  verifyResetCodeRateLimit.resetKey(testIp);
 };

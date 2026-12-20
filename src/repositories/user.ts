@@ -77,3 +77,14 @@ export async function create(user: UserCreationData, session?: ClientSession) {
   const [createdUser] = await User.create([user], { session });
   return createdUser;
 }
+
+export function updatePasswordHash(userId: string, passwordHash: string, session?: ClientSession) {
+  return User.findByIdAndUpdate(
+    userId,
+    { $set: { passwordHash } },
+    {
+      returnDocument: "after",
+      ...(session ? { session } : {}),
+    },
+  );
+}

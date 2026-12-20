@@ -1,4 +1,3 @@
-
 import express from "express";
 import request from "supertest";
 import { describe, it, expect, beforeEach } from "vitest";
@@ -7,6 +6,8 @@ import {
   loginRateLimit,
   registerRateLimit,
   refreshRateLimit,
+  forgotPasswordRateLimit,
+  verifyResetCodeRateLimit,
   resetAuthRateLimits,
 } from "@/middleware/auth-rate-limit.js";
 
@@ -33,12 +34,19 @@ describe("Authentication rate limit middleware", () => {
     res.status(200).json({ message: "Success" });
   });
 
+  app.post("/forgot-password", forgotPasswordRateLimit, (_req, res) => {
+    res.status(200).json({ message: "Reset requested" });
+  });
+
+  app.post("/verify-reset-code", verifyResetCodeRateLimit, (_req, res) => {
+    res.status(200).json({ message: "Code verified" });
+  });
+
   beforeEach(() => {
     resetAuthRateLimits();
   });
 
   it("should count failed login attempts but skip successful ones", async () => {
-    // Successful attempts should not consume the limit.
     for (let i = 0; i < 10; i++) {
       const response = await request(app)
         .post("/login")
@@ -47,7 +55,6 @@ describe("Authentication rate limit middleware", () => {
       expect(response.status).toBe(200);
     }
 
-    // Ten failed attempts should still be allowed.
     for (let i = 0; i < 10; i++) {
       const response = await request(app)
         .post("/login")
@@ -56,7 +63,6 @@ describe("Authentication rate limit middleware", () => {
       expect(response.status).toBe(401);
     }
 
-    // The eleventh failed attempt should be blocked.
     const response = await request(app)
       .post("/login")
       .send({ success: false });
@@ -110,6 +116,36 @@ describe("Authentication rate limit middleware", () => {
     expect(response.status).toBe(429);
     expect(response.body.message).toBe(
       "Too many refresh attempts. Please try again later.",
+    );
+  });
+
+  it("should limit password reset requests", async () => {
+    for (let i = 0; i < 5; i++) {
+      const response = await request(app).post("/forgot-password");
+
+      expect(response.status).toBe(200);
+    }
+
+    const response = await request(app).post("/forgot-password");
+
+    expect(response.status).toBe(429);
+    expect(response.body.message).toBe(
+      "Too many password reset requests. Please try again later.",
+    );
+  });
+
+  it("should limit reset code verification attempts", async () => {
+    for (let i = 0; i < 10; i++) {
+      const response = await request(app).post("/verify-reset-code");
+
+      expect(response.status).toBe(200);
+    }
+
+    const response = await request(app).post("/verify-reset-code");
+
+    expect(response.status).toBe(429);
+    expect(response.body.message).toBe(
+      "Too many reset code attempts. Please try again later.",
     );
   });
 });

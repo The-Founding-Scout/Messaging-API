@@ -447,3 +447,45 @@ export async function verifyResetCode(email: string, code: string) {
 
   return resetToken;
 }
+
+
+export async function resetPassword(resetToken: string, newPassword: string) {
+  const resetTokenHash = hashResetToken(resetToken);
+  const passwordHash = await pwd.hashPassword(newPassword);
+
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const resetRecord =
+        await passwordResetTokenRepository.findByResetTokenHash(
+          resetTokenHash,
+          session,
+        );
+
+      if (!resetRecord || resetRecord.expiresAt <= new Date()) {
+        throw new AppError("Invalid or expired reset token.", 400);
+      }
+
+      const userId = resetRecord.userId.toString();
+
+      const user = await userRepository.findById(userId, session);
+
+      if (!user) {
+        throw new AppError("Invalid or expired reset token.", 400);
+      }
+
+      await userRepository.updatePasswordHash(
+        userId,
+        passwordHash,
+        session,
+      );
+
+      await passwordResetTokenRepository.deleteByUserId(userId, session);
+
+      await refreshTokenRepository.deleteByUserId(userId, session);
+    });
+  } finally {
+    await session.endSession();
+  }
+}

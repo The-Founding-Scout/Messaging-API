@@ -1,27 +1,38 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import mongoose from "mongoose";
 
 import * as userRepository from "@/repositories/user.js";
+import * as refreshTokenRepository from "@/repositories/refresh-token.js";
 import * as passwordResetTokenRepository from "@/repositories/password-reset-token.js";
 import * as resetUtils from "@/utils/password-reset.js";
+import * as pwd from "@/utils/password.js";
 import * as email from "@/utils/email.js";
 
 import {
   forgotPassword,
   verifyResetCode,
+  resetPassword,
 } from "@/services/auth.js";
 
 vi.mock("@/repositories/user.js", () => ({
+  findById: vi.fn(),
   findByEmail: vi.fn(),
   findByEmailWithPasswordHash: vi.fn(),
+  updatePasswordHash: vi.fn(),
+}));
+
+vi.mock("@/repositories/refresh-token.js", () => ({
+  deleteByUserId: vi.fn(),
 }));
 
 vi.mock("@/repositories/password-reset-token.js", () => ({
   create: vi.fn(),
   findByUserId: vi.fn(),
+  findByResetTokenHash: vi.fn(),
   claimResendCooldown: vi.fn(),
   incrementAttemptsIfValid: vi.fn(),
   consumeCode: vi.fn(),
+  deleteByUserId: vi.fn(),
   deleteByUserIdAndCodeHash: vi.fn(),
   restoreIfCurrentCodeHash: vi.fn(),
 }));
@@ -31,6 +42,10 @@ vi.mock("@/utils/password-reset.js", () => ({
   hashResetCode: vi.fn(),
   generateResetToken: vi.fn(),
   hashResetToken: vi.fn(),
+}));
+
+vi.mock("@/utils/password.js", () => ({
+  hashPassword: vi.fn(),
 }));
 
 vi.mock("@/utils/email.js", () => ({
@@ -46,8 +61,23 @@ describe("Password reset", () => {
     passwordHash: "hashed-password",
   };
 
+  let session: {
+    withTransaction: ReturnType<typeof vi.fn>;
+    endSession: ReturnType<typeof vi.fn>;
+  };
+
   beforeEach(() => {
     vi.resetAllMocks();
+
+    session = {
+      withTransaction: vi.fn(async (callback: () => Promise<void>) => {
+        await callback();
+      }),
+      endSession: vi.fn().mockResolvedValue(undefined),
+    };
+
+    vi.spyOn(mongoose, "startSession")
+      .mockResolvedValue(session as never);
 
     vi.mocked(userRepository.findByEmailWithPasswordHash)
       .mockResolvedValue(mockUser as never);
@@ -66,6 +96,9 @@ describe("Password reset", () => {
 
     vi.mocked(resetUtils.hashResetToken)
       .mockReturnValue("hashed-reset-token");
+
+    vi.mocked(pwd.hashPassword)
+      .mockResolvedValue("new-hashed-password");
 
     vi.mocked(passwordResetTokenRepository.claimResendCooldown)
       .mockResolvedValue(null as never);
@@ -275,6 +308,101 @@ describe("Password reset", () => {
         );
 
       expect(result).toBe("raw-reset-token");
+    });
+  });
+
+  describe("resetPassword()", () => {
+    const resetRecord = {
+      userId,
+      expiresAt: new Date(Date.now() + 60_000),
+    };
+
+    beforeEach(() => {
+      vi.mocked(passwordResetTokenRepository.findByResetTokenHash)
+        .mockResolvedValue(resetRecord as never);
+
+      vi.mocked(userRepository.findById)
+        .mockResolvedValue(mockUser as never);
+
+      vi.mocked(userRepository.updatePasswordHash)
+        .mockResolvedValue(mockUser as never);
+
+      vi.mocked(passwordResetTokenRepository.deleteByUserId)
+        .mockResolvedValue({ deletedCount: 1 } as never);
+
+      vi.mocked(refreshTokenRepository.deleteByUserId)
+        .mockResolvedValue({ deletedCount: 1 } as never);
+    });
+
+    it("should reset the password and revoke all refresh tokens", async () => {
+      await resetPassword("raw-reset-token", "NewPassword123!");
+
+      expect(resetUtils.hashResetToken)
+        .toHaveBeenCalledWith("raw-reset-token");
+
+      expect(passwordResetTokenRepository.findByResetTokenHash)
+        .toHaveBeenCalledWith("hashed-reset-token", session);
+
+      expect(userRepository.updatePasswordHash)
+        .toHaveBeenCalledWith(
+          userId,
+          "new-hashed-password",
+          session,
+        );
+
+      expect(passwordResetTokenRepository.deleteByUserId)
+        .toHaveBeenCalledWith(userId, session);
+
+      expect(refreshTokenRepository.deleteByUserId)
+        .toHaveBeenCalledWith(userId, session);
+
+      expect(session.withTransaction).toHaveBeenCalled();
+      expect(session.endSession).toHaveBeenCalled();
+    });
+
+    it("should reject an invalid reset token", async () => {
+      vi.mocked(passwordResetTokenRepository.findByResetTokenHash)
+        .mockResolvedValue(null);
+
+      await expect(
+        resetPassword("invalid-token", "NewPassword123!"),
+      ).rejects.toThrow("Invalid or expired reset token.");
+
+      expect(userRepository.updatePasswordHash)
+        .not.toHaveBeenCalled();
+
+      expect(refreshTokenRepository.deleteByUserId)
+        .not.toHaveBeenCalled();
+    });
+
+    it("should reject an expired reset token", async () => {
+      vi.mocked(passwordResetTokenRepository.findByResetTokenHash)
+        .mockResolvedValue({
+          ...resetRecord,
+          expiresAt: new Date(Date.now() - 60_000),
+        } as never);
+
+      await expect(
+        resetPassword("expired-token", "NewPassword123!"),
+      ).rejects.toThrow("Invalid or expired reset token.");
+
+      expect(userRepository.updatePasswordHash)
+        .not.toHaveBeenCalled();
+    });
+
+    it("should reject a reset token referencing a nonexistent user", async () => {
+      vi.mocked(userRepository.findById)
+        .mockResolvedValue(null);
+
+      await expect(
+        resetPassword("raw-reset-token", "NewPassword123!"),
+      ).rejects.toThrow("Invalid or expired reset token.");
+
+      expect(userRepository.updatePasswordHash)
+        .not.toHaveBeenCalled();
+
+      expect(refreshTokenRepository.deleteByUserId)
+        .not.toHaveBeenCalled();
     });
   });
 });
