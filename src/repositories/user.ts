@@ -57,6 +57,11 @@ export function existsByEmailOrUsername(email: string, username: string) {
 
 }
 
+export function findByEmailWithPasswordHash(email: string, session?: ClientSession) {
+  const query = User.findOne({ email }).select("+passwordHash");
+  return session ? query.session(session) : query;
+}
+
 export function findByLoginIdentifier(identifier: string) {
   return User.findOne({
     $or: [

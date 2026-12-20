@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import * as userRepository from "@/repositories/user.js";
 import * as refreshTokenRepository from "@/repositories/refresh-token.js";
 import * as userIdentityRepository from "@/repositories/user-identity.js";
+import * as passwordResetTokenRepository from "@/repositories/password-reset-token.js";
 
 import * as pwd from "@/utils/password.js";
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from "@/utils/jwt.js";
@@ -11,6 +12,8 @@ import { verifyGoogleToken } from "@/utils/google-auth.js";
 import generateUniqueUsername from "@/utils/unique-username.js";
 import AppError from "@/utils/app-error.js";
 import { isDuplicateKeyError } from "@/utils/database-error.js";
+import { generateResetCode, hashResetCode, generateResetToken, hashResetToken } from "@/utils/password-reset.js";
+import { sendPasswordResetCode } from "@/utils/email.js";
 
 
 export async function registerUser(email: string, username: string, password: string, displayName: string) {
@@ -305,4 +308,142 @@ export async function logoutUser(refreshToken: string) {
   const tokenHash = hashToken(refreshToken);
 
   await refreshTokenRepository.deleteByTokenHash(tokenHash);
+}
+
+
+export async function forgotPassword(email: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const user = await userRepository.findByEmailWithPasswordHash(
+    normalizedEmail,
+  );
+
+  if (!user || !user.passwordHash) return;
+
+  const now = new Date();
+  const code = generateResetCode();
+  const codeHash = hashResetCode(code);
+
+  const resetData = {
+    codeHash,
+    resetTokenHash: null,
+    expiresAt: new Date(now.getTime() + 10 * 60 * 1000),
+    lastSentAt: now,
+    attempts: 0,
+  };
+
+  // Atomically claim the resend cooldown and retrieve the previous state.
+  const previousReset = await passwordResetTokenRepository.claimResendCooldown(
+    user.id,
+    resetData,
+    new Date(now.getTime() - 60_000),
+  );
+
+  // If no record existed, attempt the initial creation.
+  if (!previousReset) {
+    try {
+      await passwordResetTokenRepository.create({
+        userId: user.id,
+        ...resetData,
+      });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) return;
+      throw error;
+    }
+  }
+
+  try {
+    await sendPasswordResetCode(user.email, code);
+  } catch (error) {
+    if (previousReset) {
+      // Restore the previous state only if this request's code is still current.
+      await passwordResetTokenRepository.restoreIfCurrentCodeHash(
+        user.id,
+        codeHash,
+        {
+          codeHash: previousReset.codeHash ?? null,
+          resetTokenHash: previousReset.resetTokenHash ?? null,
+          expiresAt: previousReset.expiresAt,
+          lastSentAt: previousReset.lastSentAt,
+          attempts: previousReset.attempts,
+        },
+      );
+    } else {
+      // Remove only the code created by this request.
+      await passwordResetTokenRepository.deleteByUserIdAndCodeHash(
+        user.id,
+        codeHash,
+      );
+    }
+
+    throw error;
+  }
+}
+
+
+export async function verifyResetCode(email: string, code: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const user = await userRepository.findByEmail(normalizedEmail);
+  if (!user) return;
+
+  const resetRecord = await passwordResetTokenRepository.findByUserId(
+    user.id,
+  );
+
+  if (!resetRecord || !resetRecord.codeHash) return;
+
+  const now = new Date();
+  const currentCodeHash = resetRecord.codeHash;
+
+  if (resetRecord.expiresAt <= now) {
+    await passwordResetTokenRepository.deleteByUserIdAndCodeHash(
+      user.id,
+      currentCodeHash,
+    );
+    return;
+  }
+
+  if (resetRecord.attempts >= 5) {
+    await passwordResetTokenRepository.deleteByUserIdAndCodeHash(
+      user.id,
+      currentCodeHash,
+    );
+    return;
+  }
+
+  const codeHash = hashResetCode(code);
+
+  if (codeHash !== currentCodeHash) {
+    const updatedRecord =
+      await passwordResetTokenRepository.incrementAttemptsIfValid(
+        user.id,
+        currentCodeHash,
+        now,
+      );
+
+    if (updatedRecord?.attempts === 5) {
+      await passwordResetTokenRepository.deleteByUserIdAndCodeHash(
+        user.id,
+        currentCodeHash,
+      );
+    }
+
+    return;
+  }
+
+  const resetToken = generateResetToken();
+  const resetTokenHash = hashResetToken(resetToken);
+
+  const consumedCode = await passwordResetTokenRepository.consumeCode(
+    user.id,
+    currentCodeHash,
+    resetTokenHash,
+    now,
+    new Date(now.getTime() + 10 * 60 * 1000),
+  );
+
+  if (!consumedCode) return;
+
+  return resetToken;
 }

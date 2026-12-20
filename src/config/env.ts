@@ -3,11 +3,17 @@ dotenv.config();
 
 
 const port = process.env.PORT;
+
 const apiKey = process.env.API_KEY;
+const resendApiKey = process.env.RESEND_API_KEY;
+const emailFrom = process.env.EMAIL_FROM;
+
 const clientOrigin = process.env.CLIENT_ORIGIN;
 
 const jwtSecret = process.env.ACCESS_TOKEN_SECRET;
 const refreshTokenSecret = process.env.REFRESH_TOKEN_SECRET;
+
+const resetCodeSecret = process.env.RESET_CODE_SECRET;
 
 const mongoUri = process.env.MONGODB_URI;
 
@@ -52,6 +58,10 @@ function isValidMongoUri(value: string): boolean {
 
 // Validate required configuration.
 
+if (!resendApiKey || !emailFrom) {
+  throw new Error("Invalid environment configuration.");
+}
+
 if (!apiKey || !/^[a-fA-F0-9]{64}$/.test(apiKey)) {
   throw new Error("Invalid environment configuration.");
 }
@@ -60,7 +70,7 @@ if (!clientOrigin || !isValidClientOrigin(clientOrigin)) {
   throw new Error("Invalid environment configuration.");
 }
 
-if (!isValidSecret(jwtSecret) || !isValidSecret(refreshTokenSecret)) {
+if (!isValidSecret(jwtSecret) || !isValidSecret(refreshTokenSecret) || !isValidSecret(resetCodeSecret)) {
   throw new Error("Invalid environment configuration.");
 }
 
@@ -80,7 +90,10 @@ if (!gcpWebClientId || !gcpAndroidClientId || !gcpIosClientId) {
 
 // Export validated configuration.
 
+export const RESEND_API_KEY = resendApiKey;
+export const EMAIL_FROM = emailFrom;
 export const API_KEY = apiKey;
+
 export const CLIENT_ORIGIN = clientOrigin;
 
 export const PORT = parsedPort;
@@ -88,6 +101,7 @@ export const MONGODB_URI = mongoUri;
 
 export const JWT_SECRET = jwtSecret;
 export const REFRESH_TOKEN_SECRET = refreshTokenSecret;
+export const RESET_CODE_SECRET = resetCodeSecret;
 
 export const GOOGLE_WEB_CLIENT_ID = gcpWebClientId;
 export const GOOGLE_ANDROID_CLIENT_ID = gcpAndroidClientId;
