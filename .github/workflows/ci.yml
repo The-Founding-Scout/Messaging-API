@@ -24,6 +24,12 @@ jobs:
       GOOGLE_CLOUD_WEB_CLIENT_ID: ci-test-web-client-id
       GOOGLE_CLOUD_ANDROID_CLIENT_ID: ci-test-android-client-id
       GOOGLE_CLOUD_IOS_CLIENT_ID: ci-test-ios-client-id
+      OWNER_EMAIL: owner@example.com
+      OWNER_PASSWORD: test-owner-password
+      OWNER_USERNAME: owner
+      OWNER_DISPLAY_NAME: Owner
+      RESEND_API_KEY: re_test_placeholder
+      EMAIL_FROM: test@example.com
 
     steps:
       - name: Checkout repository
@@ -77,6 +83,4 @@ jobs:
 
       - name: Run tests
         run: npm run test:run
-        env:
-          RESEND_API_KEY: re_test_placeholder
-          EMAIL_FROM: test@example.com
+        
