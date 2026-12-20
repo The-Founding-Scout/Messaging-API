@@ -21,6 +21,11 @@ const gcpWebClientId = process.env.GOOGLE_CLOUD_WEB_CLIENT_ID;
 const gcpAndroidClientId = process.env.GOOGLE_CLOUD_ANDROID_CLIENT_ID;
 const gcpIosClientId = process.env.GOOGLE_CLOUD_IOS_CLIENT_ID;
 
+const ownerEmail = process.env.OWNER_EMAIL;
+const ownerPassword = process.env.OWNER_PASSWORD;
+const ownerUsername = process.env.OWNER_USERNAME;
+const ownerDisplayName = process.env.OWNER_DISPLAY_NAME;
+
 const nodeEnv = process.env.NODE_ENV;
 
 if (!["development", "test", "production"].includes(nodeEnv ?? "")) {
@@ -88,6 +93,10 @@ if (!gcpWebClientId || !gcpAndroidClientId || !gcpIosClientId) {
   throw new Error("Invalid environment configuration.");
 }
 
+if (!ownerEmail || !ownerPassword || !ownerUsername || !ownerDisplayName) {
+  throw new Error("Invalid environment configuration.");
+}
+
 // Export validated configuration.
 
 export const RESEND_API_KEY = resendApiKey;
@@ -106,3 +115,8 @@ export const RESET_CODE_SECRET = resetCodeSecret;
 export const GOOGLE_WEB_CLIENT_ID = gcpWebClientId;
 export const GOOGLE_ANDROID_CLIENT_ID = gcpAndroidClientId;
 export const GOOGLE_IOS_CLIENT_ID = gcpIosClientId;
+
+export const OWNER_EMAIL = ownerEmail.trim().toLowerCase();
+export const OWNER_PASSWORD = ownerPassword;
+export const OWNER_USERNAME = ownerUsername.trim();
+export const OWNER_DISPLAY_NAME = ownerDisplayName.trim();
