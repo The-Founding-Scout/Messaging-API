@@ -16,6 +16,7 @@ jobs:
       PORT: 3000
       API_KEY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
       CLIENT_ORIGIN: http://localhost:5173
+      RESET_CODE_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
       ACCESS_TOKEN_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
       REFRESH_TOKEN_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
       MONGODB_URI: mongodb://localhost:27017/messaging_api?replicaSet=rs0
@@ -76,3 +77,6 @@ jobs:
 
       - name: Run tests
         run: npm run test:run
+        env:
+          RESEND_API_KEY: re_test_placeholder
+          EMAIL_FROM: test@example.com
