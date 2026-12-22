@@ -134,7 +134,7 @@ export function createIfNotExists(data: PasswordResetTokenCreationData) {
   return PasswordResetToken.findOneAndUpdate(
     { userId: data.userId },
     { $setOnInsert: data },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
 }
 

@@ -35,7 +35,7 @@ export function hideForUser(conversationId: string, userId: string) {
       hiddenAt: new Date(),
     },
     {
-      new: true,
+      returnDocument: "after",
     }
   );
 }
@@ -50,7 +50,7 @@ export function unhideForUser(conversationId: string, userId: string) {
       hiddenAt: null,
     },
     {
-      new: true,
+      returnDocument: "after",
     }
   );
 }

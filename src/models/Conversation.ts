@@ -25,10 +25,6 @@ const conversationSchema = new Schema({
     type: Schema.Types.ObjectId,
     ref: "User",
     required: true
-  },
-  hiddenAt: {
-    type: Date,
-    default: null
   }
 }, { timestamps: true });
 

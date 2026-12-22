@@ -1,7 +1,15 @@
 import mongoose from "mongoose";
 import { beforeAll, afterAll, beforeEach } from "vitest";
+
 import connectDatabase from "../src/config/database.js";
-import { loginRateLimit, registerRateLimit, refreshRateLimit } from "../src/middleware/auth-rate-limit.js";
+
+import rateLimitMiddleware from "../src/middleware/rate-limit.js";
+import {
+  loginRateLimit,
+  registerRateLimit,
+  refreshRateLimit,
+} from "../src/middleware/auth-rate-limit.js";
+
 const TEST_MONGODB_URI = process.env.TEST_MONGODB_URI;
 
 if (!TEST_MONGODB_URI) {
@@ -15,6 +23,10 @@ beforeAll(async () => {
 beforeEach(async () => {
   const testIp = "127.0.0.1";
 
+  // Reset global rate limit
+  rateLimitMiddleware.resetKey(testIp);
+
+  // Reset authentication rate limits
   loginRateLimit.resetKey(testIp);
   registerRateLimit.resetKey(testIp);
   refreshRateLimit.resetKey(testIp);
