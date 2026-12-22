@@ -1,16 +1,14 @@
 import { type ClientSession } from "mongoose";
 import Conversation from "@/models/Conversation.js";
 
-
 export function findDirectConversation(userAId: string, userBId: string, session: ClientSession) {
   const directKey = [userAId, userBId].sort().join(":");
 
   return Conversation.findOne({
     type: "direct",
     directKey,
-  }).session(session ?? null);
+  }).session(session);
 }
-
 
 export async function createDirectConversation(userAId: string, userBId: string, session: ClientSession) {
   const directKey = [userAId, userBId].sort().join(":");
@@ -21,7 +19,7 @@ export async function createDirectConversation(userAId: string, userBId: string,
       directKey,
       createdBy: userAId,
     }],
-    { session },
+    { session }
   );
 
   const conversation = conversations[0];
@@ -31,4 +29,14 @@ export async function createDirectConversation(userAId: string, userBId: string,
   }
 
   return conversation;
+}
+
+export function findById(conversationId: string) {
+  return Conversation.findById(conversationId);
+}
+
+export function findAllByIds(conversationIds: string[]) {
+  return Conversation.find({
+    _id: { $in: conversationIds },
+  }).sort({ updatedAt: -1 });
 }

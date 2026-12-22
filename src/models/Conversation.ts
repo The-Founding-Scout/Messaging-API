@@ -37,7 +37,8 @@ conversationSchema.index(
   {
     unique: true,
     partialFilterExpression: {
-      type: "direct"
+      type: "direct",
+      directKey: { $type: "string" }
     }
   }
 );

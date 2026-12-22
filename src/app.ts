@@ -7,6 +7,7 @@ import userRouter from "@/routes/user.js";
 import friendRequestRouter from "@/routes/friend-request.js";
 import friendRouter from "@/routes/friend.js";
 import blockRouter from "@/routes/block.js";
+import conversationRouter from "@/routes/conversation.js";
 
 import errorMiddleware from "@/middleware/error.js";
 import verifyApiKey from "@/middleware/verify-api-key.js";
@@ -54,6 +55,7 @@ app.use("/u", userRouter);
 app.use("/friend-request", friendRequestRouter);
 app.use("/friends", friendRouter);
 app.use("/blocks", blockRouter);
+app.use("/conversations", conversationRouter);
 
 // fallback
 app.use(errorMiddleware);

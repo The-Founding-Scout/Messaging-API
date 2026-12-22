@@ -22,6 +22,10 @@ const conversationMemberSchema = new Schema({
   joinedAt: {
     type: Date,
     default: Date.now
+  },
+  hiddenAt: {
+    type: Date,
+    default: null
   }
 });
 
