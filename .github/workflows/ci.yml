@@ -20,6 +20,7 @@ jobs:
       ACCESS_TOKEN_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
       REFRESH_TOKEN_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
       MONGODB_URI: mongodb://localhost:27017/messaging_api?replicaSet=rs0
+      REDIS_URL: redis://localhost:6379
       TEST_MONGODB_URI: mongodb://localhost:27017/messaging_api_test?replicaSet=rs0
       GOOGLE_CLOUD_WEB_CLIENT_ID: ci-test-web-client-id
       GOOGLE_CLOUD_ANDROID_CLIENT_ID: ci-test-android-client-id

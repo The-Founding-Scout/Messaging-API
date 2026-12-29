@@ -16,6 +16,7 @@ const refreshTokenSecret = process.env.REFRESH_TOKEN_SECRET;
 const resetCodeSecret = process.env.RESET_CODE_SECRET;
 
 const mongoUri = process.env.MONGODB_URI;
+const redisUrl = process.env.REDIS_URL;
 
 const gcpWebClientId = process.env.GOOGLE_CLOUD_WEB_CLIENT_ID;
 const gcpAndroidClientId = process.env.GOOGLE_CLOUD_ANDROID_CLIENT_ID;
@@ -61,6 +62,16 @@ function isValidMongoUri(value: string): boolean {
   }
 }
 
+function isValidRedisUri(value: string): boolean {
+  try {
+    const url = new URL(value);
+
+    return ["redis:", "rediss:"].includes(url.protocol);
+  } catch {
+    return false;
+  }
+}
+
 // Validate required configuration.
 
 if (!resendApiKey || !emailFrom) {
@@ -80,6 +91,10 @@ if (!isValidSecret(jwtSecret) || !isValidSecret(refreshTokenSecret) || !isValidS
 }
 
 if (!mongoUri || !isValidMongoUri(mongoUri)) {
+  throw new Error("Invalid environment configuration.");
+}
+
+if (!redisUrl || !isValidRedisUri(redisUrl)) {
   throw new Error("Invalid environment configuration.");
 }
 
@@ -107,6 +122,7 @@ export const CLIENT_ORIGIN = clientOrigin;
 
 export const PORT = parsedPort;
 export const MONGODB_URI = mongoUri;
+export const REDIS_URL = redisUrl;
 
 export const JWT_SECRET = jwtSecret;
 export const REFRESH_TOKEN_SECRET = refreshTokenSecret;
