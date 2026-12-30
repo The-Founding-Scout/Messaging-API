@@ -1,4 +1,3 @@
-
 import { isRedisReady } from "@/config/redis.js";
 import redisClient from "@/config/redis.js";
 import logger from "@/utils/logger.js";
