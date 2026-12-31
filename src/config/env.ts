@@ -4,7 +4,10 @@ dotenv.config();
 
 const port = process.env.PORT;
 
-const apiKey = process.env.API_KEY;
+const apiKeyGeneral = process.env.API_KEY_GENERAL;
+const apiKeyWeb = process.env.API_KEY_WEB;
+const apiKeyMobile = process.env.API_KEY_MOBILE;
+
 const resendApiKey = process.env.RESEND_API_KEY;
 const emailFrom = process.env.EMAIL_FROM;
 
@@ -78,7 +81,12 @@ if (!resendApiKey || !emailFrom) {
   throw new Error("Invalid environment configuration.");
 }
 
-if (!apiKey || !/^[a-fA-F0-9]{64}$/.test(apiKey)) {
+if (
+  !isValidSecret(apiKeyGeneral) ||
+  !isValidSecret(apiKeyWeb) ||
+  !isValidSecret(apiKeyMobile) ||
+  new Set([apiKeyGeneral, apiKeyWeb, apiKeyMobile]).size !== 3
+) {
   throw new Error("Invalid environment configuration.");
 }
 
@@ -116,7 +124,10 @@ if (!ownerEmail || !ownerPassword || !ownerUsername || !ownerDisplayName) {
 
 export const RESEND_API_KEY = resendApiKey;
 export const EMAIL_FROM = emailFrom;
-export const API_KEY = apiKey;
+
+export const API_KEY_GENERAL = apiKeyGeneral;
+export const API_KEY_WEB = apiKeyWeb;
+export const API_KEY_MOBILE = apiKeyMobile;
 
 export const CLIENT_ORIGIN = clientOrigin;
 
